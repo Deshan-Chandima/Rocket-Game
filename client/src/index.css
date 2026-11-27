@@ -2634,3 +2634,194 @@ html, body {
   font-weight: 700;
   color: var(--amber-lamp);
 }
+
+/* ==========================================================================
+   SPACE MATH CRT REACTOR DISPLAY & 1-TIME BANANA REVIVE OVERLAYS
+   ========================================================================== */
+.revive-status-pill {
+  font-size: 0.65rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  font-weight: 700;
+}
+
+.revive-status-pill.revive-ready {
+  background: rgba(247, 202, 116, 0.14);
+  border: 1px solid var(--amber-lamp);
+  color: var(--amber-lamp);
+}
+
+.revive-status-pill.revive-used {
+  background: rgba(100, 116, 139, 0.15);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: var(--text-dim);
+  text-decoration: line-through;
+}
+
+.math-reactor-display {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 1rem 0.75rem;
+}
+
+.math-sector-tag {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-arcade);
+  font-size: 0.65rem;
+  color: var(--teal-accent);
+  padding: 0 0.25rem;
+}
+
+.math-difficulty-pill {
+  background: rgba(245, 151, 121, 0.16);
+  border: 1px solid rgba(245, 151, 121, 0.5);
+  color: var(--coral-accent);
+  padding: 0.15rem 0.45rem;
+  border-radius: 3px;
+  font-size: 0.6rem;
+}
+
+.math-equation-box {
+  width: 100%;
+  background: radial-gradient(circle at center, rgba(20, 34, 54, 0.95) 0%, rgba(9, 14, 22, 0.98) 100%);
+  border: 1.5px solid rgba(142, 197, 194, 0.45);
+  border-radius: 8px;
+  padding: 1.35rem 1rem;
+  font-family: var(--font-pixel);
+  font-size: clamp(1rem, 2.2vw, 1.45rem);
+  color: var(--text-white);
+  letter-spacing: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  box-shadow: inset 0 0 22px rgba(142, 197, 194, 0.12), 0 0 14px rgba(142, 197, 194, 0.1);
+}
+
+.math-missing-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.15rem 0.45rem;
+  margin: 0 0.15rem;
+  border-radius: 5px;
+  background: rgba(247, 202, 116, 0.18);
+  border: 2px solid var(--amber-lamp);
+  color: var(--amber-lamp);
+  text-shadow: 0 0 10px rgba(247, 202, 116, 0.8);
+  animation: pulseMissingSlot 1.2s infinite alternate;
+}
+
+@keyframes pulseMissingSlot {
+  0% { box-shadow: 0 0 6px rgba(247, 202, 116, 0.35); transform: scale(1); }
+  100% { box-shadow: 0 0 14px rgba(247, 202, 116, 0.75); transform: scale(1.05); }
+}
+
+.math-helper-caption {
+  font-family: var(--font-arcade);
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+
+/* Emergency Banana Revive Offer & Challenge Modals */
+.revive-offer-modal .overlay-title {
+  color: var(--amber-lamp);
+  text-shadow: 0 0 15px rgba(247, 202, 116, 0.55);
+}
+
+.revive-once-badge {
+  font-family: var(--font-arcade);
+  font-size: 0.68rem;
+  color: #0c121b;
+  background: var(--amber-lamp);
+  padding: 0.2rem 0.65rem;
+  border-radius: 4px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.revive-info-box {
+  border-color: rgba(247, 202, 116, 0.45);
+  background: rgba(247, 202, 116, 0.08);
+}
+
+.revive-offer-actions {
+  flex-wrap: wrap;
+}
+
+.revive-challenge-modal {
+  max-width: 540px;
+  width: 100%;
+  background: rgba(10, 16, 26, 0.98);
+  border: 2px solid var(--amber-lamp);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 0 30px rgba(247, 202, 116, 0.2);
+}
+
+.revive-challenge-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.revive-timer-pill {
+  font-family: var(--font-arcade);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--amber-lamp);
+  background: rgba(9, 14, 22, 0.9);
+  border: 1px solid var(--amber-lamp);
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+}
+
+.revive-challenge-sub {
+  font-family: var(--font-arcade);
+  font-size: 0.68rem;
+  color: var(--text-cream);
+  letter-spacing: 0.5px;
+}
+
+.revive-banana-screen {
+  width: 100%;
+  min-height: 150px;
+  background: rgba(6, 10, 16, 0.95);
+  border: 1px solid rgba(247, 202, 116, 0.35);
+  border-radius: 6px;
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.revive-banana-img {
+  max-height: 165px;
+}
+
+.revive-keypad-grid {
+  margin-top: 0.25rem;
+}
+
+.revive-keypad-btn {
+  padding: 0.5rem 0;
+  border-color: rgba(247, 202, 116, 0.5);
+}
+
+.revive-keypad-btn:hover:not(:disabled) {
+  background: var(--amber-lamp);
+  color: #0c121b;
+}
