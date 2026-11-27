@@ -18,4 +18,8 @@ gameEvents.on('userLoggedIn', (data) => {
   console.log(`🔑 [Event: UserLoggedIn] Pilot Authenticated: ${data.nickname}`);
 });
 
+gameEvents.on('bananaReviveTriggered', (data) => {
+  console.log(`🍌 [Event: BananaReviveTriggered] Source: ${data.source} | Emergency Shield Reboot Requested`);
+});
+
 module.exports = gameEvents;

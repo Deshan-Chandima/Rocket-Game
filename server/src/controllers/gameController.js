@@ -10,6 +10,9 @@ const gameEvents = require('../events/gameEvents');
 const getBananaPuzzle = async (req, res) => {
   try {
     const puzzle = await bananaService.fetchBananaPuzzle();
+    gameEvents.emit('bananaReviveTriggered', {
+      source: puzzle.source
+    });
     return res.status(200).json(puzzle);
   } catch (error) {
     return res.status(500).json({
