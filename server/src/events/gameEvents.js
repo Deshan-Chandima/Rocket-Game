@@ -22,4 +22,16 @@ gameEvents.on('bananaReviveTriggered', (data) => {
   console.log(`🍌 [Event: BananaReviveTriggered] Source: ${data.source} | Emergency Shield Reboot Requested`);
 });
 
+gameEvents.on('otpSent', (data) => {
+  console.log(`🔐 [Event: OtpSent] Pilot: ${data.nickname} (${data.email}) | Delivery: ${data.mode}`);
+});
+
+gameEvents.on('otpVerified', (data) => {
+  console.log(`✅ [Event: OtpVerified] 2FA Passed for Pilot: ${data.nickname} (${data.email})`);
+});
+
+gameEvents.on('otpFailed', (data) => {
+  console.log(`⚠️ [Event: OtpFailed] Email: ${data.email} | Reason: ${data.reason}`);
+});
+
 module.exports = gameEvents;

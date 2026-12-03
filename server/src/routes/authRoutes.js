@@ -3,9 +3,11 @@ const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
 
-// Pilot Authentication Routes
+// Pilot Authentication & 2FA OTP Routes
 router.post('/register', authController.register);
 router.post('/login', authController.login);
+router.post('/verify-otp', authController.verifyOtp);
+router.post('/resend-otp', authController.resendOtp);
 router.get('/verify-token', authController.verifyToken);
 
 module.exports = router;
