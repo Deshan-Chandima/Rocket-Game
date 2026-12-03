@@ -33,7 +33,7 @@ if (process.env.NODE_ENV !== 'test') {
   server = app.listen(PORT, () => {
     console.log(`🚀 Space Fuel Server listening on port ${PORT}`);
     console.log(`   - Architecture: Modular Layered Architecture (server/src)`);
-    console.log(`   - Auth Routes:  /api/register, /api/login, /api/verify-token`);
+    console.log(`   - Auth Routes:  /api/register, /api/login, /api/verify-otp, /api/resend-otp, /api/verify-token`);
     console.log(`   - Game Routes:  /api/game/banana-puzzle, /api/game/save-score, /api/game/leaderboard`);
   });
 }

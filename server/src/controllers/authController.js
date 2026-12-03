@@ -9,6 +9,8 @@ try {
 
 const db = require('../config/db');
 const gameEvents = require('../events/gameEvents');
+const otpService = require('../services/otpService');
+const emailService = require('../services/emailService');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'spacefuel_super_secret_jwt_key_2026_pilot_auth';
 
@@ -38,7 +40,6 @@ const register = async (req, res) => {
       });
     }
 
-    // Check if user already exists
     const [existingUsers] = await db.query(
       'SELECT id FROM users WHERE email = ?',
       [trimmedEmail]
@@ -51,17 +52,14 @@ const register = async (req, res) => {
       });
     }
 
-    // Hash password with bcrypt
     const saltRounds = 10;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-    // Save to database
     const [result] = await db.query(
       'INSERT INTO users (name, nickname, email, password) VALUES (?, ?, ?, ?)',
       [trimmedName, trimmedNickname, trimmedEmail, hashedPassword]
     );
 
-    // Emit event
     gameEvents.emit('userRegistered', {
       id: result.insertId,
       name: trimmedName,
@@ -90,7 +88,7 @@ const register = async (req, res) => {
 };
 
 /**
- * Pilot Login
+ * Pilot Login — Step 1: Verify Email & Password, then Send 6-Digit Email OTP
  * POST /api/login
  */
 const login = async (req, res) => {
@@ -106,7 +104,6 @@ const login = async (req, res) => {
 
     const trimmedEmail = email.trim().toLowerCase();
 
-    // Find user by email
     const [users] = await db.query(
       'SELECT id, name, nickname, email, password FROM users WHERE email = ?',
       [trimmedEmail]
@@ -121,7 +118,6 @@ const login = async (req, res) => {
 
     const user = users[0];
 
-    // Verify password with bcrypt
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
@@ -131,7 +127,90 @@ const login = async (req, res) => {
       });
     }
 
-    // Generate cryptographic JWT Token
+    // Generate & store hashed 6-digit OTP in MySQL
+    const otpData = await otpService.createLoginOtp(user);
+
+    // Send OTP via Email (or dev console fallback if SMTP is not configured)
+    const delivery = await emailService.sendLoginOtpEmail({
+      to: user.email,
+      nickname: user.nickname,
+      otp: otpData.otp,
+      expiryMinutes: otpData.expiryMinutes
+    });
+
+    gameEvents.emit('otpSent', {
+      id: user.id,
+      nickname: user.nickname,
+      email: user.email,
+      mode: delivery.mode
+    });
+
+    return res.status(200).json({
+      success: true,
+      otpRequired: true,
+      email: user.email,
+      maskedEmail: emailService.maskEmail(user.email),
+      expiresInSeconds: otpData.expiresInSeconds,
+      resendCooldownSeconds: otpData.resendCooldownSeconds,
+      deliveryMode: delivery.mode,
+      message:
+        delivery.mode === 'smtp'
+          ? `6-digit verification code sent to ${emailService.maskEmail(user.email)}.`
+          : 'DEV MODE: SMTP not configured. Check the backend server console for your 6-digit OTP.'
+    });
+  } catch (error) {
+    console.error('Error during login OTP dispatch:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to send verification OTP. Check email server configuration.',
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Pilot Login — Step 2: Verify 6-Digit OTP and Issue Cryptographic JWT Token
+ * POST /api/verify-otp
+ */
+const verifyOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and 6-digit OTP code are required.'
+      });
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+    const check = await otpService.verifyLoginOtp(trimmedEmail, otp);
+
+    if (!check.valid) {
+      gameEvents.emit('otpFailed', {
+        email: trimmedEmail,
+        reason: check.message
+      });
+      return res.status(check.status || 401).json({
+        success: false,
+        message: check.message
+      });
+    }
+
+    const [users] = await db.query(
+      'SELECT id, name, nickname, email FROM users WHERE id = ?',
+      [check.userId]
+    );
+
+    if (users.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Pilot account not found.'
+      });
+    }
+
+    const user = users[0];
+
     const token = jwt.sign(
       {
         id: user.id,
@@ -143,7 +222,12 @@ const login = async (req, res) => {
       { expiresIn: '24h' }
     );
 
-    // Emit event
+    gameEvents.emit('otpVerified', {
+      id: user.id,
+      nickname: user.nickname,
+      email: user.email
+    });
+
     gameEvents.emit('userLoggedIn', {
       id: user.id,
       nickname: user.nickname,
@@ -152,7 +236,7 @@ const login = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Login successful',
+      message: 'OTP verified! Login successful.',
       token,
       user: {
         id: user.id,
@@ -162,10 +246,86 @@ const login = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error during login:', error);
+    console.error('Error during OTP verification:', error);
     return res.status(500).json({
       success: false,
-      message: 'Internal server error during login.',
+      message: 'Internal server error during OTP verification.',
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Resend Login OTP (rate-limited by cooldown)
+ * POST /api/resend-otp
+ */
+const resendOtp = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email is required to resend OTP.'
+      });
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+
+    const cooldown = await otpService.checkResendCooldown(trimmedEmail);
+    if (!cooldown.allowed) {
+      return res.status(429).json({
+        success: false,
+        waitSeconds: cooldown.waitSeconds,
+        message: `Please wait ${cooldown.waitSeconds}s before requesting another OTP.`
+      });
+    }
+
+    const [users] = await db.query(
+      'SELECT id, name, nickname, email FROM users WHERE email = ?',
+      [trimmedEmail]
+    );
+
+    if (users.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Pilot account not found.'
+      });
+    }
+
+    const user = users[0];
+    const otpData = await otpService.createLoginOtp(user);
+
+    const delivery = await emailService.sendLoginOtpEmail({
+      to: user.email,
+      nickname: user.nickname,
+      otp: otpData.otp,
+      expiryMinutes: otpData.expiryMinutes
+    });
+
+    gameEvents.emit('otpSent', {
+      id: user.id,
+      nickname: user.nickname,
+      email: user.email,
+      mode: delivery.mode
+    });
+
+    return res.status(200).json({
+      success: true,
+      maskedEmail: emailService.maskEmail(user.email),
+      expiresInSeconds: otpData.expiresInSeconds,
+      resendCooldownSeconds: otpData.resendCooldownSeconds,
+      deliveryMode: delivery.mode,
+      message:
+        delivery.mode === 'smtp'
+          ? `New 6-digit verification code sent to ${emailService.maskEmail(user.email)}.`
+          : 'DEV MODE: New 6-digit OTP printed in the backend server console.'
+    });
+  } catch (error) {
+    console.error('Error resending OTP:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Could not resend verification code.',
       error: error.message
     });
   }
@@ -214,5 +374,7 @@ const verifyToken = (req, res) => {
 module.exports = {
   register,
   login,
+  verifyOtp,
+  resendOtp,
   verifyToken
 };
